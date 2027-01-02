@@ -63,8 +63,21 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   forms.forEach(function (form) {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    let isSending = false;
+
+    function setSending(state) {
+      isSending = state;
+      if (!submitBtn) return;
+      submitBtn.disabled = state;
+      submitBtn.style.opacity = state ? '0.6' : '';
+      submitBtn.style.cursor = state ? 'not-allowed' : '';
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (isSending) return;
+      setSending(true);
       toggleLoading(form, true);
 
       (async () => {
@@ -74,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
           const message = form.querySelector('[name="message"]')?.value || '';
           const agreeEl = form.querySelector('[name="agree"]');
           const agree = agreeEl ? (agreeEl.checked ? 'yes' : 'no') : '';
-          const pagePath = window.location.pathname + window.location.search;
+          const pagePath = window.location.origin + window.location.pathname + window.location.search;
 
           const rawClientId = await waitForGAClientId(2000);
           const clientId = rawClientId || '';
@@ -99,6 +112,8 @@ document.addEventListener('DOMContentLoaded', function () {
           console.error('Ошибка отправки', err);
           toggleLoading(form, false);
           showResponse(form, '<span class="form_text_sub">Error sending. Please try again later.</span>');
+        } finally {
+          setSending(false);
         }
       })();
     });
